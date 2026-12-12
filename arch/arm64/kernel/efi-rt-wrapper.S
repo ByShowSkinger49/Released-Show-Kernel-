@@ -37,7 +37,8 @@ ENTRY(__efi_rt_asm_wrapper)
 	mov	x2, x4
 	mov	x3, x5
 	mov	x4, x6
-	blr	x8
+ blr x8
+	blr	x14
 
 	mov	sp, x29
 	ldp	x1, x2, [sp, #16]
