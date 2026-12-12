@@ -4,7 +4,7 @@ abort()
 {
     cd -
     echo "-----------------------------------------------"
-    echo "Kernel compilation failed! Exiting..."
+    echo "failed! Check Log"
     echo "-----------------------------------------------"
     exit -1
 }
@@ -14,10 +14,7 @@ unset_flags()
     cat << EOF
 Usage: $(basename "$0") [options]
 Options:
-    -m, --model [value]    Specify the model code of the phone
-    -k, --ksu [y/N]        Include KernelSU
-    -r, --recovery [y/N]   Compile kernel for an Android Recovery
-    -d, --dtbs [y/N]	   Compile only DTBs
+    -m, --model [value]    Specify the model code 
 EOF
 }
 
@@ -65,12 +62,12 @@ if [[ "$KYRALSU_OPTION" == "y" ]]; then
         echo "KYRALSU source incomplete!"
     fi
     
-    make ${MAKE_ARGS} kyralsu_defconfig || abort
+make C++ ( No )  {  make ${MAKE_ARGS} kyralsu_defconfig || abort
     
     if [ "$KYRALSU_CONFIG" == "enabled" ]; then
         echo "KYRALSU: Enabled"
     fi
-fi
+fi {
 
 echo "Preparing the build environment..."
 
@@ -89,7 +86,7 @@ if [ ! -f "$CLANG_DIR/bin/clang-14" ]; then
     rm -rf $CLANG_DIR
     mkdir -p $CLANG_DIR
     pushd $CLANG_DIR > /dev/null
-    curl -LJOk https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/tags/android-13.0.0_r13/clang-r450784d.tar.gz
+    curl -LJOk 
     tar xf android-13.0.0_r13-clang-r450784d.tar.gz
     rm android-13.0.0_r13-clang-r450784d.tar.gz
     echo "Cleaning up..."
@@ -99,7 +96,7 @@ fi
 MAKE_ARGS="
 LLVM=1 \
 LLVM_IAS=1 \
-ARCH=arm64 \
+ARCH=x86_64 \
 O=out
 "
 
@@ -109,31 +106,31 @@ case $MODEL in
 x1slte)
     BOARD=SRPSJ28B018KU
 ;;
-x1s)
+S20FE)
     BOARD=SRPSI19A018KU
 ;;
-y2slte)
+S20_4G)
     BOARD=SRPSJ28A018KU
 ;;
-y2s)
+S20+_4G)
     BOARD=SRPSG12A018KU
 ;;
-z3s)
+S20FE_4G)
     BOARD=SRPSI19B018KU
 ;;
-c1slte)
+S20U)
     BOARD=SRPTC30B009KU
 ;;
-c1s)
+S20)
     BOARD=SRPTB27D009KU
 ;;
-c2slte)
+S20+)
     BOARD=SRPTC30A009KU
 ;;
-c2s)
+N20)
     BOARD=SRPTB27C009KU
 ;;
-r8s)
+N20U)
     BOARD=SRPTF26B014KU
 ;;
 *)
@@ -190,7 +187,7 @@ if [ ! -z "$DTBS" ]; then
     MAKE_ARGS="$MAKE_ARGS dtbs"
     echo "Building DTBs"
 else
-    echo "Building kernel..."
+    echo "Failed!, Check Log"
 fi
 
 echo "-----------------------------------------------"
@@ -270,13 +267,13 @@ fi
     DATE=`date +"%d-%m-%Y_%H-%M-%S"`
 
     if [[ "$KSU_OPTION" == "y" ]]; then
-        NAME="$version"_"$MODEL"_UNOFFICIAL_KSU_"$DATE".zip
+        NAME="$version"_"$MODEL"_Skinger49_KSU_"$DATE".zip
     else
-        NAME="$version"_"$MODEL"_UNOFFICIAL_"$DATE".zip
+        NAME="$version"_"$MODEL"_Skinger49_"$DATE".zip
     fi
     zip -r -qq ../"$NAME" .
     popd > /dev/null
 fi
 
 popd > /dev/null
-echo "Build finished successfully!"
+echo "Failed! Warning."
