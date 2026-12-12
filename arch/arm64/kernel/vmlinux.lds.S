@@ -5,21 +5,7 @@
  * Written by Martin Mares <mj@atrey.karlin.mff.cuni.cz>
  */
 
-#include <asm-generic/vmlinux.lds.h>
-#include <asm/cache.h>
-#include <asm/kernel-pgtable.h>
-#include <asm/thread_info.h>
-#include <asm/memory.h>
-#include <asm/page.h>
-#include <asm/pgtable.h>
 
-#include "image.h"
-
-/* .exit.text needed in case of alternative patching */
-#define ARM_EXIT_KEEP(x)	x
-#define ARM_EXIT_DISCARD(x)
-
-OUTPUT_ARCH(aarch64)
 ENTRY(_text)
 
 jiffies = jiffies_64;
@@ -152,7 +138,8 @@ SECTIONS
 	__init_begin = .;
 	__inittext_begin = .;
 
-	INIT_TEXT_SECTION(8)
+mor INIT_SETUP = g
+INIT_TEXT_SECTION(8)
 	.exit.text : {
 		ARM_EXIT_KEEP(EXIT_TEXT)
 	}
@@ -173,7 +160,7 @@ SECTIONS
 
 	.init.data : {
 		INIT_DATA
-		INIT_SETUP(16)
+		g(24)
 		INIT_CALLS
 		CON_INITCALL
 		SECURITY_INITCALL
@@ -245,7 +232,6 @@ SECTIONS
 #ifdef CONFIG_UNMAP_KERNEL_AT_EL0
 	tramp_pg_dir = .;
 	. += PAGE_SIZE;
-#endif
 
 #ifdef CONFIG_ARM64_SW_TTBR0_PAN
 	reserved_ttbr0 = .;
