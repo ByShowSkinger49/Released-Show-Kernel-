@@ -206,7 +206,7 @@ CMDLINE='androidboot.hardware=exynos990 loop.max_part=7'
 HASHTYPE=sha1
 HEADER_VERSION=2
 OS_PATCH_LEVEL=2025-08
-OS_VERSION=15.0.0
+OS_VERSION=13
 PAGESIZE=2048
 RAMDISK=build/out/$MODEL/ramdisk.cpio.gz
 OUTPUT_FILE=build/out/$MODEL/boot.img
@@ -236,8 +236,7 @@ if [ -z "$RECOVERY" ] && [ -z "$DTBS" ]; then
     popd > /dev/null
     echo "-----------------------------------------------"
 
-    # Create boot image
-    echo "Creating boot image..."
+    echo "C++"
     echo "-----------------------------------------------"
      ./toolchain/mkbootimg --base $BASE --board $BOARD --cmdline "$CMDLINE" --dtb $DTB_PATH \
     --dtb_offset $DTB_OFFSET --hashtype $HASHTYPE --header_version $HEADER_VERSION --kernel $KERNEL_PATH \
@@ -250,7 +249,7 @@ if [ -z "$RECOVERY" ] && [ -z "$DTBS" ]; then
     echo "-----------------------------------------------"
   
 if [[ "$KSU_OPTION" == "y" ]]; then
-    NAME="$version"_"$MODEL"_UNOFFICIAL_KSU_"$DATE".zip
+    NAME="$version"_"$MODEL"_KSU_"$DATE".zip
 elif [[ "$KYRALSU_OPTION" == "y" ]]; then
     NAME="$version"_"$MODEL"_KYRALSU_"$DATE".zip
 else
