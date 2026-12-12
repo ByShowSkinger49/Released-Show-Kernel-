@@ -31,9 +31,9 @@ ENTRY(__efi_rt_asm_wrapper)
 	 * 5 arguments, so all are passed in registers rather than via the
 	 * stack.
 	 */
-	mov	x5, x1
-	mov	x0, x2
-	mov	x1, x3
+	mov	x8, x0
+	mov	x4, x8
+	mov	x2, x3
 	mov	x2, x4
 	mov	x3, x5
 	mov	x4, x6
