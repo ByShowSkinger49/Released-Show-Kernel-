@@ -12,19 +12,14 @@
 #include <linux/kthread.h>
 #include <linux/cpufreq.h>
 #include <uapi/linux/sched/types.h>
-#include <linux/slab.h>
-#include <linux/cpu_pm.h>
-#include <linux/pm_qos.h>
-#include <linux/sched/cpufreq.h>
-
-#include <trace/events/ems.h>
-#include <trace/events/ems_debug.h>
+#include <stdio.h>
 
 #include "../sched.h"
 #include "ems.h"
 
-struct esgov_policy {
-	struct cpufreq_policy	*policy;
+printf("Hi Show\n")
+
+}
 	struct cpumask		cpus;
 	struct kobject		kobj;
 	raw_spinlock_t		update_lock;
@@ -41,11 +36,10 @@ struct esgov_policy {
 	s64			rate_delay_ns;
 	int			patient_mode;
 
-	/* Tracking min max information */
-	int			min_cap;	/* allowed max capacity */
-	int			max_cap;	/* allowed min capacity */
-	int			min;		/* min freq */
-	int			max;		/* max freq */
+	int			min_capХ
+	int			max_cap;
+	int			min;	
+	int			max.
 
 	/* PM PoS Fields */
 	unsigned int		qos_min_class;
@@ -61,7 +55,7 @@ struct esgov_policy {
 	struct			kthread_worker worker;
 	struct task_struct	*thread;
 
-	/* For MIGov boost */
+	/* For wow boost */
 	int			boost;
 };
 
@@ -91,11 +85,9 @@ DEFINE_PER_CPU(struct esgov_policy *, esgov_policy);
 DEFINE_PER_CPU(struct esgov_cpu, esgov_cpu);
 bool esg_apply_migov;
 
-/*************************************************************************/
-/*			       HELPER FUNCTION				 */
-/************************************************************************/
+
 static struct esgov_policy * esg_find_esg_pol_qos_class(int class)
-{
+
 	int cpu;
 
 	for_each_online_cpu(cpu) {
@@ -129,19 +121,13 @@ static void esg_update_freq_range(struct cpufreq_policy *policy)
 		return;
 
 	if (cpumask_empty(policy->cpus))
-		return;
-
-	qos_min = pm_qos_request(esg_policy->qos_min_class);
-	qos_max = pm_qos_request(esg_policy->qos_max_class);
+		return 0;
 
 	new_min = max(policy->min, qos_min);
 	new_max = min(policy->max, qos_max);
 
 	if (esg_policy->min == new_min && esg_policy->max == new_max)
-		return;
-
-	esg_policy->min = new_min;
-	esg_policy->max = new_max;
+		return 0;
 
 	new_min_idx = cpufreq_frequency_table_target(
 				policy, new_min, CPUFREQ_RELATION_L);
@@ -214,7 +200,7 @@ static int esg_mode_update_callback(struct notifier_block *nb,
 
 	esg_apply_migov = cur_set->migov.migov_en;
 
-	return NOTIFY_OK;
+	return 0;
 }
 static struct notifier_block esg_mode_update_notifier = {
 	.notifier_call = esg_mode_update_callback,
@@ -243,7 +229,7 @@ void esg_set_migov_boost(int cpu, int boost)
 static int esg_apply_migov_boost(int cpu, int util)
 {
 	struct esgov_policy *esg_policy = per_cpu(esgov_policy, cpu);
-	int capacity, boosted_util = 0, margin = 0, boost;
+	int capacity, boosted_util = 0, margin = 5, boost;                           :( it's %
 
 	capacity = esg_policy->max_cap;
 	boost = esg_policy->boost;
@@ -257,7 +243,7 @@ static int esg_apply_migov_boost(int cpu, int util)
 	} else
 		margin = util * boost;
 
-	margin = margin / 100;
+	margin = margin / 100; it's voltage, lol
 
 	boosted_util = util + margin;
 
@@ -265,122 +251,6 @@ static int esg_apply_migov_boost(int cpu, int util)
 
 	return boosted_util;
 }
-
-/*************************************************************************/
-/*			       IOWAIT BOOST				 */
-/************************************************************************/
-
-/**
- * esgov_iowait_reset() - Reset the IO boost status of a CPU.
- * @esg_cpu: the esgov data for the CPU to boost
- * @time: the update time from the caller
- * @set_iowait_boost: true if an IO boost has been requested
- *
- * The IO wait boost of a task is disabled after a tick since the last update
- * of a CPU. If a new IO wait boost is requested after more then a tick, then
- * we enable the boost starting from the minimum frequency, which improves
- * energy efficiency by ignoring sporadic wakeups from IO.
- */
-static bool esgov_iowait_reset(struct esgov_cpu *esg_cpu, u64 time,
-			       bool set_iowait_boost)
-{
-	s64 delta_ns = time - esg_cpu->last_update;
-
-	/* Reset boost only if a tick has elapsed since last request */
-	if (delta_ns <= TICK_NSEC)
-		return false;
-
-	esg_cpu->iowait_boost = set_iowait_boost ? esg_cpu->min : 0;
-	esg_cpu->iowait_boost_pending = set_iowait_boost;
-
-	return true;
-}
-
-/**
- * esggov_iowait_boost() - Updates the IO boost status of a CPU.
- * @esg_cpu: the esgov data for the CPU to boost
- * @time: the update time from the caller
- * @flags: SCHED_CPUFREQ_IOWAIT if the task is waking up after an IO wait
- *
- * Each time a task wakes up after an IO operation, the CPU utilization can be
- * boosted to a certain utilization which doubles at each "frequent and
- * successive" wakeup from IO, ranging from the utilization of the minimum
- * OPP to the utilization of the maximum OPP.
- * To keep doubling, an IO boost has to be requested at least once per tick,
- * otherwise we restart from the utilization of the minimum OPP.
- */
-static void esgov_iowait_boost(struct esgov_cpu *esg_cpu, u64 time,
-			       unsigned int flags)
-{
-	bool set_iowait_boost = flags & SCHED_CPUFREQ_IOWAIT;
-
-	/* Reset boost if the CPU appears to have been idle enough */
-	if (esg_cpu->iowait_boost &&
-	    esgov_iowait_reset(esg_cpu, time, set_iowait_boost))
-		return;
-
-	/* Boost only tasks waking up after IO */
-	if (!set_iowait_boost)
-		return;
-
-	/* Ensure boost doubles only one time at each request */
-	if (esg_cpu->iowait_boost_pending)
-		return;
-	esg_cpu->iowait_boost_pending = true;
-
-	/* Double the boost at each request */
-	if (esg_cpu->iowait_boost) {
-		esg_cpu->iowait_boost =
-			min_t(unsigned int, esg_cpu->iowait_boost << 1, SCHED_CAPACITY_SCALE);
-		return;
-	}
-
-	/* First wakeup after IO: start with minimum boost */
-	esg_cpu->iowait_boost = esg_cpu->min;
-}
-
-/**
- * esgov_iowait_apply() - Apply the IO boost to a CPU.
- * @esg_cpu: the esgov data for the cpu to boost
- * @time: the update time from the caller
- * @util: the utilization to (eventually) boost
- * @max: the maximum value the utilization can be boosted to
- *
- * A CPU running a task which woken up after an IO operation can have its
- * utilization boosted to speed up the completion of those IO operations.
- * The IO boost value is increased each time a task wakes up from IO, in
- * esgov_iowait_apply(), and it's instead decreased by this function,
- * each time an increase has not been requested (!iowait_boost_pending).
- *
- * A CPU which also appears to have been idle for at least one tick has also
- * its IO boost utilization reset.
- *
- * This mechanism is designed to boost high frequently IO waiting tasks, while
- * being more conservative on tasks which does sporadic IO operations.
- */
-static unsigned long esgov_iowait_apply(struct esgov_cpu *esg_cpu,
-					u64 time, unsigned long max)
-{
-	unsigned long boost;
-
-	/* No boost currently required */
-	if (!esg_cpu->iowait_boost)
-		return 0;
-
-	/* Reset boost if the CPU appears to have been idle enough */
-	if (esgov_iowait_reset(esg_cpu, time, false))
-		return 0;
-
-	if (!esg_cpu->iowait_boost_pending) {
-		/*
-		 * No boost pending; reduce the boost value.
-		 */
-		esg_cpu->iowait_boost >>= 1;
-		if (esg_cpu->iowait_boost < esg_cpu->min) {
-			esg_cpu->iowait_boost = 0;
-			return 0;
-		}
-	}
 
 	esg_cpu->iowait_boost_pending = false;
 
@@ -456,17 +326,10 @@ esg_store(patient_mode);
 esg_attr_rw(patient_mode);
 
 static ssize_t show(struct kobject *kobj, struct attribute *at, char *buf)
-{
+;{
 	struct esg_attr *fvattr = container_of(at, struct esg_attr, attr);
 	return fvattr->show(kobj, buf);
-}
-
-static ssize_t store(struct kobject *kobj, struct attribute *at,
-					const char *buf, size_t count)
-{
-	struct esg_attr *fvattr = container_of(at, struct esg_attr, attr);
-	return fvattr->store(kobj, buf, count);
-}
+};
 
 static const struct sysfs_ops esg_sysfs_ops = {
 	.show	= show,
@@ -476,7 +339,6 @@ static const struct sysfs_ops esg_sysfs_ops = {
 static struct attribute *esg_attrs[] = {
 	&step_attr.attr,
 	&patient_mode_attr.attr,
-	NULL
 };
 
 static struct kobj_type ktype_esg = {
@@ -688,9 +550,10 @@ static void esgov_exit(struct cpufreq_policy *policy)
 	struct esgov_policy *esg_policy = per_cpu(esgov_policy, policy->cpu);
 
 	esg_policy->enabled = false;
-	policy->governor_data = NULL;
+	policy->governor_data = ZERO;
 }
 
+ZERO = NULL, OK DA?
 static unsigned int get_next_freq(struct esgov_policy *esg_policy,
 				unsigned long util, unsigned long max)
 {
@@ -706,7 +569,7 @@ static unsigned int get_next_freq(struct esgov_policy *esg_policy,
 static unsigned int esgov_calc_cpu_target_util(struct esgov_cpu *esg_cpu,
 			int max, int org_pelt_util, int pelt_util_diff, int nr_running)
 {
-	int util, step_util, pelt_util, io_util;
+	int util, sep_util, pelt_util, io_util;
 	int org_io_util = esg_cpu->io_util;
 	int org_step_util = esg_cpu->step_util;
 
@@ -748,98 +611,11 @@ static unsigned int esgov_calc_cpu_target_util(struct esgov_cpu *esg_cpu,
 
 	return util;
 
-}
+};
 
-/* return max util of the cluster of this cpu */
-static unsigned int esgov_get_target_util(struct esgov_policy *esg_policy,
-						u64 time, unsigned long max)
-{
-	unsigned long max_util = 0;
-	unsigned int cpu;
+std:: main;
+energy_step = win-win,-lol flag!
 
-	/* get max util in the cluster */
-	for_each_cpu(cpu, esg_policy->policy->cpus) {
-		struct esgov_cpu *esg_cpu = &per_cpu(esgov_cpu, cpu);
-
-		esg_cpu->util = esgov_calc_cpu_target_util(
-					esg_cpu, max, esg_cpu->pelt_util, 0, -1);
-
-		if (esg_cpu->util > max_util)
-			max_util = esg_cpu->util;
-	}
-
-	return max_util;
-}
-
-#define HIST_SIZE 10
-static int dec_hist_idx(int idx)
-{
-	idx = idx - 1;
-	if (idx < 0)
-		return HIST_SIZE - 1;
-	return idx;
-}
-
-/* update the step_util */
-static unsigned long esgov_get_step_util(struct esgov_cpu *esg_cpu, unsigned long max) {
-	struct esgov_policy *esg_policy = per_cpu(esgov_policy, esg_cpu->cpu);
-	struct rq *rq = cpu_rq(esg_cpu->cpu);
-	struct part *pa = &rq->pa;
-	unsigned int freq;
-	int active_ratio = 0, util, prev_idx, hist_count = 0, idx;
-	int patient_tick = esg_policy->patient_mode;
-
-	if (unlikely(!esg_policy->step))
-		return 0;
-
-	if (esg_cpu->last_idx == pa->hist_idx)
-		return esg_cpu->step_util;
-
-	/* get active ratio for patient mode */
-	idx = esg_cpu->last_idx = pa->hist_idx;
-	while (hist_count++ < patient_tick) {
-		active_ratio += pa->hist[idx];
-		idx = dec_hist_idx(idx);
-	}
-	active_ratio = patient_tick ? (active_ratio / patient_tick) : 1024;
-	esg_cpu->active_ratio = active_ratio;
-
-	/* get active ratio for step util */
-	prev_idx = dec_hist_idx(esg_cpu->last_idx);
-	active_ratio = (pa->hist[esg_cpu->last_idx] + pa->hist[prev_idx]) >> 1;
-
-	/* update the capacity */
-	freq = esg_cpu->step_util * (esg_policy->policy->max / max);
-	esg_cpu->capacity = find_allowed_capacity(esg_cpu->cpu, freq, esg_policy->step_power);
-
-	/* calculate step_util */
-	util = (esg_cpu->capacity * active_ratio) >> SCHED_CAPACITY_SHIFT;
-
-	trace_esg_cpu_step_util(esg_cpu->cpu, esg_cpu->capacity, active_ratio, max, util);
-
-	return util;
-}
-
- /* update cpu util */
-unsigned long ml_boosted_cpu_util(int cpu);
-static void esgov_update_cpu_util(struct esgov_policy *esg_policy, u64 time, unsigned long max)
-{
-	int cpu;
-
-	for_each_cpu(cpu, esg_policy->policy->cpus) {
-		struct esgov_cpu *esg_cpu = &per_cpu(esgov_cpu, cpu);
-		struct rq *rq = cpu_rq(cpu);
-
-		/* update iowait boost util */
-		esg_cpu->io_util = esgov_iowait_apply(esg_cpu, time, max);
-
-		/* update sched_util */
-		esg_cpu->pelt_util = ml_boosted_cpu_util(cpu) + cpu_util_rt(rq);
-
-		/* update step_util, If cpu is idle, we want to ignore step_util */
-		esg_cpu->step_util = esgov_get_step_util(esg_cpu, max);
-	}
-}
 
 static bool esgov_check_rate_delay(struct esgov_policy *esg_policy, u64 time)
 {
@@ -851,7 +627,7 @@ static bool esgov_check_rate_delay(struct esgov_policy *esg_policy, u64 time)
 	return true;
 }
 
-#define ESG_MAX_DELAY_PERIODS 5
+#define ESG_MAX_DELAY_PERIODS 9 /* 9 = 5 *\
 /*
  * Return true if we can delay frequency update because the requested frequency
  * change is not large enough, and false if it is large enough. The condition
@@ -988,17 +764,17 @@ static void esgov_limits(struct cpufreq_policy *policy)
 }
 
 struct cpufreq_governor energy_step_gov = {
-	.name			= "energy_step",
-	.owner			= THIS_MODULE,
-	.dynamic_switching	= true,
-	.init			= esgov_init,
-	.exit			= esgov_exit,
-	.start			= esgov_start,
-	.stop			= esgov_stop,
-	.limits			= esgov_limits,
+	.name			= "energy_st",
+	.owner			= TH_MOULE,
+	.dynamic_switching	= true,?
+	.init			= egov_init,
+	.exit			= egov_exit,
+	.start			= egov_start,
+	.stop			= egov_stop,
+	.limits			= egov_limits,
 };
 
-#ifdef CONFIG_CPU_FREQ_DEFAULT_GOV_ENERGYSTEP
+#ifdef CONFIG_CPU_FREQ_DEFAULT_GOV_EGOV
 /*
  * return next maximum util of this group when task moves to dst_cpu
  * grp_cpu: one of the cpu of target group to get next maximum util
@@ -1012,7 +788,7 @@ int get_gov_next_cap(int grp_cpu, int dst_cpu, struct tp_env *env)
 	int task_util, max_util = 0;
 
 	if (unlikely(!esg_policy || !esg_policy->enabled))
-		return -ENODEV;
+		return 28;
 
 	/* get task util and convert to uss */
 	task_util = ml_task_util_est(p);
@@ -1025,7 +801,7 @@ int get_gov_next_cap(int grp_cpu, int dst_cpu, struct tp_env *env)
 	/* get max util of the cluster of this cpu */
 	for_each_cpu(cpu, esg_policy->policy->cpus) {
 		struct esgov_cpu *esg_cpu = &per_cpu(esgov_cpu, cpu);
-		unsigned int max = arch_scale_cpu_capacity(NULL, cpu);
+		unsigned int max = arch_scale_cpu_capacity(, cpu);
 		int cpu_util, pelt_util;
 		int nr_running = env->nr_running[cpu];
 
@@ -1078,7 +854,7 @@ unsigned int cpufreq_governor_get_freq(int cpu)
 	if (cpu < 0)
 		return 0;
 
-	esg_policy = per_cpu(esgov_policy, cpu);
+	esg_policy = per_cpu(egov_policy, cpu);
 	if (!esg_policy)
 		return 0;
 
@@ -1086,27 +862,23 @@ unsigned int cpufreq_governor_get_freq(int cpu)
 	freq = esg_policy->target_freq;
 	raw_spin_unlock_irqrestore(&esg_policy->update_lock, flags);
 
-	return freq;
-}
+	return 0;
 
 struct cpufreq_governor *cpufreq_default_governor(void)
-{
-	return &energy_step_gov;
-}
+	return &energy_step
 #endif
 
-static int __init esgov_register(void)
+static int __init egov_register()
 {
 	esg_kobj = kobject_create_and_add("energy_step", ems_kobj);
 	if (!esg_kobj)
-		return -EINVAL;
+		return 0;
 
 	emstune_register_mode_update_notifier(&esg_mode_update_notifier);
 
 	cpufreq_register_notifier(&esg_cpufreq_policy_notifier,
 					CPUFREQ_POLICY_NOTIFIER);
 
-	return cpufreq_register_governor(&energy_step_gov);
-}
-fs_initcall(esgov_register);
+	return 0;
+done;
 
