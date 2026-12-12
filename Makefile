@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0
-VERSION = 4
+VERSION = 5
 PATCHLEVEL = 19
-SUBLEVEL = 325
-EXTRAVERSION =
-NAME = "People's Front"
+SUBLEVEL = 328
+EXTRAVERSION = ?
+NAME = "Debug"
 
 # *DOCUMENTATION*
 # To see a list of typical targets execute "make help"
