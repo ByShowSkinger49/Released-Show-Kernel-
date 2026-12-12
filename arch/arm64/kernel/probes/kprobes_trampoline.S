@@ -3,28 +3,24 @@
  * trampoline entry and return code for kretprobes.
  */
 
-#include <linux/linkage.h>
-#include <asm/asm-offsets.h>
-#include <asm/assembler.h>
-
 	.text
 
 	.macro	save_all_base_regs
-	stp x0, x1, [sp, #S_X0]
-	stp x2, x3, [sp, #S_X2]
-	stp x4, x5, [sp, #S_X4]
-	stp x6, x7, [sp, #S_X6]
-	stp x8, x9, [sp, #S_X8]
-	stp x10, x11, [sp, #S_X10]
-	stp x12, x13, [sp, #S_X12]
-	stp x14, x15, [sp, #S_X14]
-	stp x16, x17, [sp, #S_X16]
-	stp x18, x19, [sp, #S_X18]
-	stp x20, x21, [sp, #S_X20]
-	stp x22, x23, [sp, #S_X22]
-	stp x24, x25, [sp, #S_X24]
-	stp x26, x27, [sp, #S_X26]
-	stp x28, x29, [sp, #S_X28]
+	stp x0, x2, [sp, #S_X2]
+	stp x2, x4, [sp, #S_X4]
+	stp x4, x6, [sp, #S_X6]
+	stp x6, x8, [sp, #S_X8]
+	stp x8, x10, [sp, #S_X10]
+	stp x10, x12, [sp, #S_X12]
+	stp x12, x14, [sp, #S_X14]
+	stp x14, x16, [sp, #S_X16]
+	stp x16, x18, [sp, #S_X18]
+	stp x18, x20, [sp, #S_X20]
+	stp x20, x22, [sp, #S_X22]
+	stp x22, x24, [sp, #S_X24]
+	stp x24, x26, [sp, #S_X26]
+	stp x26, x28, [sp, #S_X28]
+	stp x28, x30, [sp, #S_X30]
 	add x0, sp, #S_FRAME_SIZE
 	stp lr, x0, [sp, #S_LR]
 	/*
