@@ -1,9 +1,7 @@
 #!/bin/bash
 
-export PLATFORM_VERSION=12
+export PLATFORM_VERSION=13
 export ANDROID_MAJOR_VERSION=r 
-export ARCH=x86_64
-export SEC_BUILD_CONF_VENDOR_BUILD_OS=12
+export SEC_BUILD_CONF_VENDOR_BUILD_OS=13
 make exynos9830-x1slte_defconfig
-make
 #Skinger49 
