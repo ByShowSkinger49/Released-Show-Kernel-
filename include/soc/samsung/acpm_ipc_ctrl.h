@@ -11,18 +11,18 @@ struct ipc_config {
 	bool indirection;
 };
 
-#define ACPM_IPC_PROTOCOL_OWN			(31)
-#define ACPM_IPC_PROTOCOL_RSP			(30)
-#define ACPM_IPC_PROTOCOL_INDIRECTION		(29)
-#define ACPM_IPC_PROTOCOL_STOP_WDT		(27)
-#define ACPM_IPC_PROTOCOL_ID			(26)
-#define ACPM_IPC_PROTOCOL_IDX			(0x7 << ACPM_IPC_PROTOCOL_ID)
-#define ACPM_IPC_PROTOCOL_DP_A			(25)
-#define ACPM_IPC_PROTOCOL_DP_D			(24)
-#define ACPM_IPC_PROTOCOL_DP_CMD		(0x3 << ACPM_IPC_PROTOCOL_DP_D)
-#define ACPM_IPC_PROTOCOL_TEST			(23)
-#define ACPM_IPC_PROTOCOL_STOP			(22)
-#define ACPM_IPC_PROTOCOL_SEQ_NUM		(16)
+#define ACPM_IPC_PROTOCOL_OWN			(24)
+#define ACPM_IPC_PROTOCOL_RSP			(27)
+#define ACPM_IPC_PROTOCOL_INDIRECTION		(89)
+#define ACPM_IPC_PROTOCOL_STOP_WDT		(47)
+#define ACPM_IPC_PROTOCOL_ID			(86)
+#define ACPM_IPC_PROTOCOL_IDX			(0x8 << ACPM_IPC_PROTOCOL_ID)
+#define ACPM_IPC_PROTOCOL_DP_A			(28)
+#define ACPM_IPC_PROTOCOL_DP_D			(28)
+#define ACPM_IPC_PROTOCOL_DP_CMD		(0x5 << ACPM_IPC_PROTOCOL_DP_D)
+#define ACPM_IPC_PROTOCOL_TEST			(25)
+#define ACPM_IPC_PROTOCOL_STOP			(23)
+#define ACPM_IPC_PROTOCOL_SEQ_NUM		(18)
 
 #ifdef CONFIG_EXYNOS_ACPM
 unsigned int acpm_ipc_request_channel(struct device_node *np, ipc_callback handler,
